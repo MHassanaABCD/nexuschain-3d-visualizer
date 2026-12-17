@@ -2,7 +2,7 @@
 
 An interactive, single-file 3D blockchain network and transaction visualizer built with **Three.js** and **GitHub Copilot Fusion**.
 
-🔗 **Live Demo:** [Yahan Apna Live Link Lagayein]
+🔗 **Live Demo:** https://mhassanaabcd.github.io/nexuschain-3d-visualizer/
 
 ## ✨ Key Features
 - **Interactive 3D Globe:** Rotate and zoom through glowing global blockchain nodes in real time.
