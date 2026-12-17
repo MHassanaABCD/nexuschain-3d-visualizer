@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#05050a">
+  <title>NexusChain 3D - Live Web3 Network</title>
+  <style>
+    :root {
+      --accent: #00f5d4;
+      --accent-rgb: 0, 245, 212;
+      --accent-2: #9b5de5;
+      --panel: rgba(8, 12, 24, 0.72);
+      --panel-strong: rgba(10, 14, 28, 0.88);
+      --line: rgba(150, 230, 255, 0.12);
+      --text: #edfaff;
+      --muted: #7f94a8;
+      --green: #2ee59d;
+      --gold: #ffc857;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: #05050a;
+      color: var(--text);
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+    }
+
+    body.matrix {
+      --accent: #00ff87;
+      --accent-rgb: 0, 255, 135;
+      --accent-2: #14e66f;
+      --line: rgba(0, 255, 135, 0.13);
+    }
+
+    button, a { font: inherit; }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      isolation: isolate;
+      background:
+        radial-gradient(circle at 50% 48%, rgba(var(--accent-rgb), 0.055), transparent 27%),
+        radial-gradient(circle at 84% 18%, rgba(155, 93, 229, 0.07), transparent 22%),
+        linear-gradient(145deg, #05050a 0%, #070812 48%, #04050a 100%);
+    }
+
+    #app::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.32;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.018) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.018) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: radial-gradient(circle at center, black 15%, transparent 72%);
+    }
+
+    #scene {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+    }
+
+    #scene canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .hud {
+      position: absolute;
+      z-index: 10;
+      border: 1px solid var(--line);
+      background: linear-gradient(145deg, rgba(14, 19, 34, 0.78), rgba(5, 8, 17, 0.58));
+      box-shadow:
+        0 18px 50px rgba(0, 0, 0, 0.38),
+        inset 0 1px 0 rgba(255, 255, 255, 0.035);
+      backdrop-filter: blur(18px) saturate(130%);
+      -webkit-backdrop-filter: blur(18px) saturate(130%);
+    }
+
+    .topbar {
+      top: 18px;
+      left: 18px;
+      right: 18px;
+      height: 68px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      padding: 0 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 260px;
+    }
+
+    .brand-mark {
+      position: relative;
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(var(--accent-rgb), 0.28);
+      border-radius: 11px;
+      background: rgba(var(--accent-rgb), 0.07);
+      box-shadow: 0 0 24px rgba(var(--accent-rgb), 0.12);
+    }
+
+    .brand-mark::before,
+    .brand-mark::after {
+      content: "";
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border: 2px solid var(--accent);
+      transform: rotate(30deg) skewY(-30deg);
+      border-radius: 3px;
+    }
+
+    .brand-mark::after {
+      width: 7px;
+      height: 7px;
+      border-color: #fff;
+      box-shadow: 0 0 12px var(--accent);
+    }
+
+    .brand-name {
+      font-size: 15px;
+      line-height: 1.05;
+      font-weight: 800;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+    }
+
+    .brand-name span {
+      display: block;
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 8px;
+      letter-spacing: 0.24em;
+    }
+
+    .top-center {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .status {
+      height: 32px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 0 12px;
+      border: 1px solid rgba(46, 229, 157, 0.16);
+      border-radius: 99px;
+      background: rgba(46, 229, 157, 0.055);
+      color: #aef7d5;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+      animation: ping 1.8s ease-out infinite;
+    }
+
+    @keyframes ping {
+      0%, 100% { box-shadow: 0 0 6px var(--green); }
+      50% { box-shadow: 0 0 18px var(--green); }
+    }
+
+    .gas {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      height: 38px;
+      padding: 0 12px;
+      border-left: 1px solid var(--line);
+    }
+
+    .gas-label {
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+    }
+
+    .gas-value {
+      min-width: 74px;
+      color: var(--accent);
+      font-family: "SFMono-Regular", Consolas, monospace;
+      font-size: 13px;
+      font-weight: 800;
+      text-align: right;
+    }
+
+    .panel {
+      top: 104px;
+      bottom: 112px;
+      width: 276px;
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .left-panel { left: 18px; }
+    .right-panel { right: 18px; }
+
+    .panel-head {
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+    }
+
+    .panel-title::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 9px var(--accent);
+    }
+
+    .live-count {
+      color: var(--accent);
+      font-family: "SFMono-Regular", Consolas, monospace;
+      font-size: 9px;
+    }
+
+    .tx-feed {
+      height: calc(100% - 54px);
+      overflow: hidden;
+      padding: 5px 0;
+    }
+
+    .tx-row {
+      position: relative;
+      height: 58px;
+      display: grid;
+      grid-template-columns: 9px 1fr auto;
+      align-items: center;
+      gap: 9px;
+      padding: 0 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.035);
+      animation: tx-in 0.45s ease both;
+    }
+
+    @keyframes tx-in {
+      from { opacity: 0; transform: translateY(-12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .tx-row::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+
+    .tx-row.whale::before {
+      background: var(--gold);
+      box-shadow: 0 0 10px var(--gold);
+    }
+
+    .tx-main {
+      min-width: 0;
+    }
+
+    .tx-hash {
+      color: #c7d7e5;
+      font-family: "SFMono-Regular", Consolas, monospace;
+      font-size: 10px;
+      white-space: nowrap;
+    }
+
+    .tx-meta {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 8px;
+      letter-spacing: 0.08em;
+    }
+
+    .tx-value {
+      color: var(--accent);
+      font-family: "SFMono-Regular", Consolas, monospace;
+      font-size: 10px;
+      font-weight: 800;
+      text-align: right;
+    }
+
+    .tx-row.whale .tx-value { color: var(--gold); }
+
+    .control-body {
+      padding: 14px;
+    }
+
+    .control-block {
+      margin-bottom: 15px;
+    }
+
+    .control-label {
+      margin-bottom: 9px;
+      color: var(--muted);
+      font-size: 8px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .action-button {
+      position: relative;
+      width: 100%;
+      height: 48px;
+      border: 1px solid rgba(var(--accent-rgb), 0.24);
+      border-radius: 9px;
+      color: var(--text);
+      background:
+        linear-gradient(90deg, rgba(var(--accent-rgb), 0.12), rgba(var(--accent-rgb), 0.025));
+      cursor: pointer;
+      overflow: hidden;
+      transition: 0.25s ease;
+      text-align: left;
+      padding: 0 13px;
+    }
+
+    .action-button::after {
+      content: "";
+      position: absolute;
+      right: 13px;
+      top: 50%;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+      transform: translateY(-50%);
+    }
+
+    .action-button:hover {
+      transform: translateY(-1px);
+      border-color: rgba(var(--accent-rgb), 0.5);
+      box-shadow: 0 8px 25px rgba(var(--accent-rgb), 0.08);
+    }
+
+    .action-button:active { transform: translateY(0) scale(0.985); }
+
+    .action-button.whale {
+      border-color: rgba(255, 200, 87, 0.25);
+      background: linear-gradient(90deg, rgba(255, 200, 87, 0.12), rgba(255, 200, 87, 0.025));
+    }
+
+    .action-button.whale::after {
+      background: var(--gold);
+      box-shadow: 0 0 12px var(--gold);
+    }
+
+    .button-title {
+      display: block;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .button-sub {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 8px;
+    }
+
+    .toggle-row {
+      height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 2px 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: rgba(255,255,255,0.018);
+    }
+
+    .toggle-name {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .switch {
+      width: 42px;
+      height: 24px;
+      border: 0;
+      border-radius: 99px;
+      padding: 3px;
+      background: rgba(var(--accent-rgb), 0.18);
+      cursor: pointer;
+      transition: 0.25s;
+    }
+
+    .switch::before {
+      content: "";
+      display: block;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+      transform: translateX(18px);
+      transition: 0.25s;
+    }
+
+    .switch.off {
+      background: rgba(255,255,255,0.07);
+    }
+
+    .switch.off::before {
+      background: #748398;
+      box-shadow: none;
+      transform: translateX(0);
+    }
+
+    .theme-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .theme-button {
+      height: 44px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      color: var(--muted);
+      background: rgba(255,255,255,0.018);
+      cursor: pointer;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      transition: 0.25s;
+    }
+
+    .theme-button.active {
+      color: var(--text);
+      border-color: rgba(var(--accent-rgb), 0.38);
+      background: rgba(var(--accent-rgb), 0.08);
+      box-shadow: inset 0 0 18px rgba(var(--accent-rgb), 0.05);
+    }
+
+    .theme-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      margin-right: 5px;
+      border-radius: 50%;
+      background: #00f5d4;
+      box-shadow: 0 0 8px #00f5d4;
+      vertical-align: 0;
+    }
+
+    .theme-button.matrix .theme-dot {
+      background: #00ff87;
+      box-shadow: 0 0 8px #00ff87;
+    }
+
+    .bottom-metrics {
+      left: 312px;
+      right: 312px;
+      bottom: 18px;
+      height: 76px;
+      border-radius: 14px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      align-items: center;
+    }
+
+    .metric {
+      position: relative;
+      height: 42px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      border-right: 1px solid var(--line);
+    }
+
+    .metric:last-child { border-right: 0; }
+
+    .metric-label {
+      margin-bottom: 7px;
+      color: var(--muted);
+      font-size: 8px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .metric-value {
+      color: var(--text);
+      font-family: "SFMono-Regular", Consolas, monospace;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-shadow: 0 0 16px rgba(var(--accent-rgb), 0.16);
+    }
+
+    .metric-value .unit {
+      color: var(--accent);
+      font-size: 8px;
+      margin-left: 4px;
+    }
+
+    .corner {
+      position: absolute;
+      z-index: 9;
+      right: 308px;
+      bottom: 106px;
+      color: var(--muted);
+      font-family: "SFMono-Regular", Consolas, monospace;
+      font-size: 8px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      opacity: 0.7;
+    }
+
+    @media (max-width: 1050px) {
+      .panel { width: 232px; }
+      .bottom-metrics { left: 268px; right: 268px; }
+      .corner { right: 264px; }
+    }
+
+    @media (max-width: 820px) {
+      .topbar { height: 58px; }
+      .top-center { left: auto; right: 98px; transform: none; }
+      .status { width: 32px; padding: 0; justify-content: center; }
+      .status span:last-child { display: none; }
+      .panel { top: 88px; bottom: 96px; width: 210px; }
+      .left-panel { left: 10px; }
+      .right-panel { right: 10px; }
+      .bottom-metrics { left: 230px; right: 230px; height: 64px; bottom: 10px; }
+      .metric-value { font-size: 13px; }
+      .corner { display: none; }
+    }
+
+    @media (max-width: 620px) {
+      .topbar {
+        left: 8px;
+        right: 8px;
+        top: 8px;
+        height: 54px;
+        padding: 0 10px;
+      }
+      .brand { min-width: 0; }
+      .brand-mark { width: 34px; height: 34px; }
+      .brand-name { font-size: 12px; }
+      .brand-name span { display: none; }
+      .top-center { right: 88px; }
+      .gas { padding: 0 8px; }
+      .gas-label { display: none; }
+      .gas-value { min-width: 64px; font-size: 11px; }
+      .left-panel {
+        left: 8px;
+        right: 8px;
+        top: auto;
+        bottom: 78px;
+        width: auto;
+        height: 135px;
+      }
+      .left-panel .panel-head { height: 40px; }
+      .tx-feed { height: calc(100% - 40px); }
+      .tx-row { height: 48px; }
+      .tx-row:nth-child(n+3) { display: none; }
+      .right-panel {
+        top: 72px;
+        right: 8px;
+        bottom: auto;
+        width: 188px;
+        height: 224px;
+      }
+      .right-panel .panel-head { height: 42px; }
+      .control-body { padding: 8px; }
+      .control-block { margin-bottom: 7px; }
+      .control-label { display: none; }
+      .action-button { height: 42px; }
+      .toggle-row { height: 38px; }
+      .theme-button { height: 38px; }
+      .bottom-metrics {
+        left: 8px;
+        right: 8px;
+        bottom: 8px;
+        height: 62px;
+      }
+      .metric { height: 38px; }
+      .metric-label { font-size: 7px; }
+      .metric-value { font-size: 11px; }
+      .left-panel { display: none; }
+    }
+
+    @media (max-height: 620px) and (min-width: 621px) {
+      .topbar { top: 8px; height: 58px; }
+      .panel { top: 76px; bottom: 84px; }
+      .bottom-metrics { bottom: 8px; height: 64px; }
+      .tx-row { height: 50px; }
+    }
+  </style>
+</head>
+<body>
+  <main id="app" aria-label="NexusChain 3D network visualizer">
+    <div id="scene"></div>
+
+    <header class="hud topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"></div>
+        <div class="brand-name">NexusChain <span>3D NETWORK</span></div>
+      </div>
+      <div class="top-center">
+        <div class="status" title="Mainnet status">
+          <span class="status-dot"></span>
+          <span>MAINNET ONLINE</span>
+        </div>
+      </div>
+      <div class="gas">
+        <span class="gas-label">GAS FEE</span>
+        <span class="gas-value" id="gasValue">14 Gwei</span>
+      </div>
+    </header>
+
+    <aside class="hud panel left-panel">
+      <div class="panel-head">
+        <div class="panel-title">Live Transactions</div>
+        <div class="live-count" id="liveCount">2,841 TPS</div>
+      </div>
+      <div class="tx-feed" id="txFeed" aria-live="polite"></div>
+    </aside>
+
+    <aside class="hud panel right-panel">
+      <div class="panel-head">
+        <div class="panel-title">Control Center</div>
+      </div>
+      <div class="control-body">
+        <div class="control-block">
+          <div class="control-label">Network Action</div>
+          <button class="action-button whale" id="whaleButton" type="button">
+            <span class="button-title">Simulate Whale</span>
+            <span class="button-sub">Trigger golden shockwave</span>
+          </button>
+        </div>
+
+        <div class="control-block">
+          <div class="control-label">Data Stream</div>
+          <div class="toggle-row">
+            <span class="toggle-name">Auto-Traffic</span>
+            <button class="switch" id="trafficSwitch" type="button" aria-label="Toggle automatic traffic" aria-pressed="true"></button>
+          </div>
+        </div>
+
+        <div class="control-block">
+          <div class="control-label">Interface Theme</div>
+          <div class="theme-options">
+            <button class="theme-button active" id="cyanTheme" type="button">
+              <span class="theme-dot"></span>CYAN
+            </button>
+            <button class="theme-button matrix" id="matrixTheme" type="button">
+              <span class="theme-dot"></span>MATRIX
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="corner" aria-hidden="true">NXC // SYNC 99.998%</div>
+
+    <footer class="hud bottom-metrics">
+      <div class="metric">
+        <span class="metric-label">Total Transactions</span>
+        <span class="metric-value" id="totalTx">84.29M</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Active Nodes</span>
+        <span class="metric-value" id="activeNodes">12,847<span class="unit">LIVE</span></span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Block Height</span>
+        <span class="metric-value" id="blockHeight">21,948,602</span>
+      </div>
+    </footer>
+  </main>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+    const sceneHost = document.getElementById("scene");
+    const app = document.getElementById("app");
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x05050a, 0.012);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 0.2, 8.2);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setClearColor(0x05050a, 0);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    sceneHost.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.045;
+    controls.enablePan = false;
+    controls.minDistance = 5.2;
+    controls.maxDistance = 12;
+    controls.rotateSpeed = 0.55;
+    controls.zoomSpeed = 0.7;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.28;
+
+    const network = new THREE.Group();
+    network.rotation.z = -0.12;
+    scene.add(network);
+
+    const GLOBE_RADIUS = 2.55;
+    const cyan = new THREE.Color(0x00f5d4);
+    const purple = new THREE.Color(0x9b5de5);
+    const themeAccent = new THREE.Color(0x00f5d4);
+
+    const globeGeometry = new THREE.IcosahedronGeometry(GLOBE_RADIUS, 3);
+    const globeWire = new THREE.LineSegments(
+      new THREE.WireframeGeometry(globeGeometry),
+      new THREE.LineBasicMaterial({
+        color: cyan,
+        transparent: true,
+        opacity: 0.115,
+        blending: THREE.AdditiveBlending
+      })
+    );
+    network.add(globeWire);
+
+    const innerGlow = new THREE.Mesh(
+      new THREE.SphereGeometry(GLOBE_RADIUS - 0.04, 48, 32),
+      new THREE.MeshBasicMaterial({
+        color: 0x08151a,
+        transparent: true,
+        opacity: 0.36,
+        side: THREE.BackSide
+      })
+    );
+    network.add(innerGlow);
+
+    const atmosphere = new THREE.Mesh(
+      new THREE.SphereGeometry(GLOBE_RADIUS * 1.025, 64, 48),
+      new THREE.MeshBasicMaterial({
+        color: cyan,
+        transparent: true,
+        opacity: 0.028,
+        side: THREE.BackSide,
+        blending: THREE.AdditiveBlending
+      })
+    );
+    network.add(atmosphere);
+
+    const latitudes = [];
+    for (let i = -60; i <= 60; i += 30) {
+      const rad = THREE.MathUtils.degToRad(i);
+      const radius = GLOBE_RADIUS * Math.cos(rad);
+      const y = GLOBE_RADIUS * Math.sin(rad);
+      const curve = new THREE.EllipseCurve(0, 0, radius, radius, 0, Math.PI * 2);
+      const points = curve.getPoints(96).map(p => new THREE.Vector3(p.x, y, p.y));
+      const geometry = new THREE.BufferGeometry().setFromPoints(points);
+      const line = new THREE.LineLoop(
+        geometry,
+        new THREE.LineBasicMaterial({ color: cyan, transparent: true, opacity: i === 0 ? 0.09 : 0.055 })
+      );
+      line.rotation.x = Math.PI / 2;
+      network.add(line);
+      latitudes.push(line);
+    }
+
+    for (let i = 0; i < 12; i++) {
+      const radius = GLOBE_RADIUS;
+      const points = [];
+      for (let j = 0; j <= 96; j++) {
+        const theta = (j / 96) * Math.PI * 2;
+        points.push(new THREE.Vector3(
+          radius * Math.cos(theta),
+          radius * Math.sin(theta),
+          0
+        ));
+      }
+      const line = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(points),
+        new THREE.LineBasicMaterial({ color: cyan, transparent: true, opacity: 0.045 })
+      );
+      line.rotation.y = (i / 12) * Math.PI;
+      network.add(line);
+      latitudes.push(line);
+    }
+
+    const nodePositions = [];
+    const nodeColors = [];
+    const nodeCount = 390;
+    for (let i = 0; i < nodeCount; i++) {
+      const y = 1 - (i / (nodeCount - 1)) * 2;
+      const radiusAtY = Math.sqrt(Math.max(0, 1 - y * y));
+      const theta = Math.PI * (3 - Math.sqrt(5)) * i;
+      const p = new THREE.Vector3(
+        Math.cos(theta) * radiusAtY,
+        y,
+        Math.sin(theta) * radiusAtY
+      ).multiplyScalar(GLOBE_RADIUS);
+      nodePositions.push(p.x, p.y, p.z);
+      const col = i % 7 === 0 ? purple : cyan;
+      nodeColors.push(col.r, col.g, col.b);
+    }
+
+    const nodeGeometry = new THREE.BufferGeometry();
+    nodeGeometry.setAttribute("position", new THREE.Float32BufferAttribute(nodePositions, 3));
+    nodeGeometry.setAttribute("color", new THREE.Float32BufferAttribute(nodeColors, 3));
+    const nodeMaterial = new THREE.PointsMaterial({
+      size: 0.035,
+      transparent: true,
+      opacity: 0.95,
+      vertexColors: true,
+      blending: THREE.AdditiveBlending,
+      sizeAttenuation: true
+    });
+    const nodes = new THREE.Points(nodeGeometry, nodeMaterial);
+    network.add(nodes);
+
+    const haloNodes = [];
+    for (let i = 0; i < 42; i++) {
+      const position = randomSurfacePosition(GLOBE_RADIUS * 1.012);
+      const mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(i % 9 === 0 ? 0.055 : 0.027, 8, 8),
+        new THREE.MeshBasicMaterial({
+          color: i % 9 === 0 ? purple : cyan,
+          transparent: true,
+          opacity: i % 9 === 0 ? 0.95 : 0.72,
+          blending: THREE.AdditiveBlending
+        })
+      );
+      mesh.position.copy(position);
+      mesh.userData.baseOpacity = mesh.material.opacity;
+      network.add(mesh);
+      haloNodes.push(mesh);
+    }
+
+    const starGeometry = new THREE.BufferGeometry();
+    const starPositions = [];
+    const starColors = [];
+    for (let i = 0; i < 700; i++) {
+      const radius = 9 + Math.random() * 18;
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      starPositions.push(
+        radius * Math.sin(phi) * Math.cos(theta),
+        radius * Math.sin(phi) * Math.sin(theta),
+        radius * Math.cos(phi)
+      );
+      const brightness = 0.3 + Math.random() * 0.7;
+      starColors.push(brightness, brightness, brightness * 1.05);
+    }
+    starGeometry.setAttribute("position", new THREE.Float32BufferAttribute(starPositions, 3));
+    starGeometry.setAttribute("color", new THREE.Float32BufferAttribute(starColors, 3));
+    const stars = new THREE.Points(
+      starGeometry,
+      new THREE.PointsMaterial({
+        size: 0.018,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.65
+      })
+    );
+    scene.add(stars);
+
+    function randomSurfacePosition(radius) {
+      const phi = Math.acos(2 * Math.random() - 1);
+      const theta = Math.random() * Math.PI * 2;
+      return new THREE.Vector3(
+        radius * Math.sin(phi) * Math.cos(theta),
+        radius * Math.sin(phi) * Math.sin(theta),
+        radius * Math.cos(phi)
+      );
+    }
+
+    const arcs = [];
+    let autoTraffic = true;
+
+    function createArc(isWhale = false) {
+      const start = randomSurfacePosition(GLOBE_RADIUS * 1.02);
+      let end = randomSurfacePosition(GLOBE_RADIUS * 1.02);
+      if (start.distanceTo(end) < 1.4) end = randomSurfacePosition(GLOBE_RADIUS * 1.02);
+
+      const midpoint = start.clone().add(end).multiplyScalar(0.5).normalize();
+      const distance = start.distanceTo(end);
+      const arcHeight = isWhale ? 1.35 : 0.35 + distance * 0.19;
+      const control = midpoint.multiplyScalar(GLOBE_RADIUS + arcHeight);
+      const curve = new THREE.QuadraticBezierCurve3(start, control, end);
+
+      const arcColor = isWhale ? new THREE.Color(0xffc857) : (Math.random() > 0.7 ? purple : themeAccent);
+      const geometry = new THREE.TubeGeometry(curve, 24, isWhale ? 0.022 : 0.008, 5, false);
+      const material = new THREE.MeshBasicMaterial({
+        color: arcColor,
+        transparent: true,
+        opacity: isWhale ? 0.95 : 0.62,
+        blending: THREE.AdditiveBlending
+      });
+      const tube = new THREE.Mesh(geometry, material);
+      network.add(tube);
+
+      const pulse = new THREE.Mesh(
+        new THREE.SphereGeometry(isWhale ? 0.095 : 0.045, 8, 8),
+        new THREE.MeshBasicMaterial({
+          color: arcColor,
+          transparent: true,
+          opacity: 1,
+          blending: THREE.AdditiveBlending
+        })
+      );
+      pulse.position.copy(curve.getPoint(0));
+      network.add(pulse);
+
+      arcs.push({
+        tube,
+        pulse,
+        curve,
+        age: 0,
+        life: isWhale ? 3.2 : 2.2,
+        isWhale
+      });
+    }
+
+    const shockwaves = [];
+    function createWhalePulse() {
+      for (let i = 0; i < 9; i++) {
+        setTimeout(() => createArc(true), i * 55);
+      }
+
+      for (let i = 0; i < 3; i++) {
+        const ring = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(GLOBE_RADIUS * 1.02, 2),
+          new THREE.MeshBasicMaterial({
+            color: 0xffc857,
+            wireframe: true,
+            transparent: true,
+            opacity: 0.75,
+            blending: THREE.AdditiveBlending
+          })
+        );
+        ring.scale.setScalar(1);
+        ring.userData.age = -i * 0.16;
+        network.add(ring);
+        shockwaves.push(ring);
+      }
+
+      addTransaction(true);
+    }
+
+    const clock = new THREE.Clock();
+    let arcTimer = 0;
+    let feedTimer = 0;
+    let gasTimer = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const delta = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
+
+      controls.update();
+      globeWire.rotation.y += delta * 0.025;
+      stars.rotation.y -= delta * 0.002;
+      atmosphere.material.opacity = 0.025 + Math.sin(elapsed * 1.2) * 0.008;
+
+      haloNodes.forEach((node, i) => {
+        const pulse = 0.7 + Math.sin(elapsed * 2.1 + i * 0.47) * 0.3;
+        node.material.opacity = Math.max(0.35, node.userData.baseOpacity * pulse);
+      });
+
+      if (autoTraffic) {
+        arcTimer += delta;
+        if (arcTimer >= 0.72) {
+          createArc(false);
+          arcTimer = 0;
+        }
+        feedTimer += delta;
+        if (feedTimer >= 1.25) {
+          addTransaction(false);
+          feedTimer = 0;
+        }
+      }
+
+      for (let i = arcs.length - 1; i >= 0; i--) {
+        const arc = arcs[i];
+        arc.age += delta;
+        const progress = arc.age / arc.life;
+        arc.pulse.position.copy(arc.curve.getPoint(Math.min(progress, 1)));
+        arc.pulse.material.opacity = Math.max(0, 1 - progress);
+        arc.tube.material.opacity = Math.max(0, (arc.isWhale ? 0.95 : 0.62) * (1 - progress));
+        if (progress >= 1) {
+          network.remove(arc.tube);
+          network.remove(arc.pulse);
+          arc.tube.geometry.dispose();
+          arc.tube.material.dispose();
+          arc.pulse.geometry.dispose();
+          arc.pulse.material.dispose();
+          arcs.splice(i, 1);
+        }
+      }
+
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const ring = shockwaves[i];
+        ring.userData.age += delta;
+        if (ring.userData.age > 0) {
+          const progress = ring.userData.age / 1.8;
+          const scale = 1 + progress * 0.62;
+          ring.scale.setScalar(scale);
+          ring.rotation.x += delta * 0.55;
+          ring.rotation.y -= delta * 0.42;
+          ring.material.opacity = Math.max(0, 0.75 * (1 - progress));
+        }
+        if (ring.userData.age > 1.8) {
+          network.remove(ring);
+          ring.geometry.dispose();
+          ring.material.dispose();
+          shockwaves.splice(i, 1);
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    function randomHex(length = 4) {
+      const chars = "abcdef0123456789";
+      let output = "";
+      for (let i = 0; i < length; i++) output += chars[Math.floor(Math.random() * chars.length)];
+      return output;
+    }
+
+    const txFeed = document.getElementById("txFeed");
+    const assets = ["ETH", "SOL", "USDC", "BTC", "AVAX"];
+
+    function addTransaction(isWhale = false) {
+      const row = document.createElement("div");
+      const whale = isWhale || Math.random() > 0.94;
+      row.className = "tx-row" + (whale ? " whale" : "");
+      const asset = whale ? "ETH" : assets[Math.floor(Math.random() * assets.length)];
+      const amount = whale
+        ? (400 + Math.random() * 5600).toFixed(2)
+        : (asset === "SOL" ? (20 + Math.random() * 980) : (0.1 + Math.random() * 74)).toFixed(asset === "USDC" ? 0 : 2);
+      const confirmations = 1 + Math.floor(Math.random() * 11);
+
+      row.innerHTML =
+        '<div class="tx-main">' +
+          '<div class="tx-hash">0x' + randomHex(4) + '...' + randomHex(4) + '</div>' +
+          '<div class="tx-meta">CONFIRMED · ' + confirmations + ' SEC AGO</div>' +
+        '</div>' +
+        '<div class="tx-value">' + amount + ' ' + asset + '</div>';
+
+      txFeed.prepend(row);
+      while (txFeed.children.length > 12) txFeed.lastElementChild.remove();
+    }
+
+    for (let i = 0; i < 8; i++) addTransaction(false);
+
+    const gasValue = document.getElementById("gasValue");
+    setInterval(() => {
+      const next = 11 + Math.floor(Math.random() * 9);
+      gasValue.textContent = next + " Gwei";
+    }, 2400);
+
+    let totalTransactions = 84290000;
+    let blockHeight = 21948602;
+    const totalTxEl = document.getElementById("totalTx");
+    const blockHeightEl = document.getElementById("blockHeight");
+    const activeNodesEl = document.getElementById("activeNodes");
+
+    setInterval(() => {
+      totalTransactions += Math.floor(50 + Math.random() * 180);
+      blockHeight += Math.random() > 0.68 ? 1 : 0;
+      totalTxEl.textContent = (totalTransactions / 1000000).toFixed(2) + "M";
+      blockHeightEl.textContent = blockHeight.toLocaleString("en-US");
+      const nodeCount = 12847 + Math.floor(Math.random() * 23 - 11);
+      activeNodesEl.innerHTML = nodeCount.toLocaleString("en-US") + '<span class="unit">LIVE</span>';
+    }, 1100);
+
+    document.getElementById("whaleButton").addEventListener("click", createWhalePulse);
+
+    const trafficSwitch = document.getElementById("trafficSwitch");
+    trafficSwitch.addEventListener("click", () => {
+      autoTraffic = !autoTraffic;
+      trafficSwitch.classList.toggle("off", !autoTraffic);
+      trafficSwitch.setAttribute("aria-pressed", String(autoTraffic));
+    });
+
+    const cyanTheme = document.getElementById("cyanTheme");
+    const matrixTheme = document.getElementById("matrixTheme");
+
+    function setTheme(theme) {
+      const matrix = theme === "matrix";
+      app.classList.toggle("matrix", matrix);
+      cyanTheme.classList.toggle("active", !matrix);
+      matrixTheme.classList.toggle("active", matrix);
+      themeAccent.set(matrix ? 0x00ff87 : 0x00f5d4);
+      globeWire.material.color.set(matrix ? 0x00ff87 : 0x00f5d4);
+      atmosphere.material.color.set(matrix ? 0x00ff87 : 0x00f5d4);
+      nodeMaterial.color.set(matrix ? 0x00ff87 : 0xffffff);
+      haloNodes.forEach((node, i) => {
+        if (i % 9 !== 0) node.material.color.set(matrix ? 0x00ff87 : 0x00f5d4);
+      });
+    }
+
+    cyanTheme.addEventListener("click", () => setTheme("cyan"));
+    matrixTheme.addEventListener("click", () => setTheme("matrix"));
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    });
+
+    animate();
+  </script>
+</body>
+</html>
